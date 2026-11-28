@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "chambre-simone-site",
   "main": "_worker.js",
+  "previews": {},
   "compatibility_date": "2026-11-28",
   "assets": {
     "directory": "./",
