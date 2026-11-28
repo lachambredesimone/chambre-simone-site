@@ -1,37 +1,29 @@
 # Module de réservation – La Chambre de Simone
 
-Ce module est ajouté sur une branche séparée et n'est pas destiné à être publié avant configuration et recette.
+Ce module est préparé sur la branche `feature/reservation-system`. Il n'est pas encore activé en production.
 
-## Architecture
-- Pages statiques : `reservations.html` et `admin-reservations.html`
-- API Cloudflare Functions : `functions/api/`
-- Base Cloudflare D1 : migration `migrations/0001_reservations.sql`
+## Architecture retenue
+- Hébergement : Cloudflare Worker existant `chambre-simone-site`.
+- Site statique servi par les assets Cloudflare via `ASSETS`.
+- API de réservation dans `_worker.js`.
+- Base Cloudflare D1 : migration `migrations/0001_reservations.sql`.
+- Pages publiques : `/reservations.html` et `/admin-reservations.html`.
 
-## Configuration Cloudflare à faire avant activation
-1. Dans le projet **Cloudflare Pages** qui déploie ce dépôt, associer la base D1 avec le binding nommé `DB` pour les Pages Functions.
-2. Exécuter la migration SQL `migrations/0001_reservations.sql` sur la base `simone-reservations`.
-3. Ajouter les variables/secrets d’environnement aux Pages Functions : `ADMIN_PASSWORD` (mot de passe long et unique) et `SESSION_SECRET` (valeur aléatoire d'au moins 32 octets).
-4. Pour les notifications, configurer `RESEND_API_KEY`, `NOTIFY_EMAIL` et un expéditeur vérifié `EMAIL_FROM`. Sans cela, les demandes sont enregistrées mais aucun e-mail n'est envoyé.
-5. Le dépôt doit être déployé comme **Cloudflare Pages** (et non comme un Worker statique autonome) pour que le dossier `functions/` active les Pages Functions. Vérifier le déploiement de prévisualisation de la branche avant toute publication sur `main`.
+## Configuration à effectuer après validation du déploiement de test
+1. Vérifier que le Worker utilise la configuration `wrangler.jsonc` de cette branche.
+2. Dans les paramètres du Worker, ajouter un binding D1 nommé exactement `DB`, relié à la base `simone-reservations`.
+3. Exécuter le fichier SQL `migrations/0001_reservations.sql` sur cette base.
+4. Ajouter les secrets Worker `ADMIN_PASSWORD` (mot de passe long et unique) et `SESSION_SECRET` (valeur aléatoire d'au moins 32 octets).
+5. Pour les notifications e-mail, configurer `RESEND_API_KEY`, `NOTIFY_EMAIL` et `EMAIL_FROM` avec un expéditeur vérifié. Sans configuration, les demandes sont stockées mais aucun e-mail n'est envoyé.
 
-## Pages
-- `/reservations.html` : calendrier et demande publique.
-- `/admin-reservations.html` : espace d'administration.
-
-## Règles
-- Une demande crée un blocage temporaire de 24 heures.
+## Parcours
+- Depuis le site, le bouton de réservation conduit au calendrier.
+- Une demande crée une indisponibilité temporaire de 24 heures.
 - L'acceptation transforme la demande en réservation confirmée.
-- Le refus libère la date.
-- Les dates bloquées manuellement sont indisponibles.
-- Le système limite à 4 voyageurs ; adapter cette règle si nécessaire.
+- Le refus ou l'expiration libère la date.
+- L'espace `/admin-reservations.html` permet d'accepter, refuser et bloquer une date.
+- La migration crée une contrainte d'unicité partielle pour empêcher plusieurs réservations actives sur une même date.
 
-## À tester avant ouverture
-- concurrence de deux demandes sur la même date ;
-- expiration des demandes après 24 h ;
-- acceptation/refus et blocage manuel ;
-- session admin, expiration et déconnexion ;
-- fuseau horaire local ;
-- notifications e-mail et délivrabilité ;
-- intégration visuelle avec le site et parcours mobile.
-
-**Important :** ce module ne doit pas être annoncé comme opérationnel tant que le binding D1, les secrets, les e-mails et les tests ne sont pas terminés.
+## Avant toute mise en production
+Tester en environnement de prévisualisation : affichage mobile, dates et fuseau horaire, double demande simultanée, expiration après 24 h, acceptation/refus, blocage manuel, connexion et déconnexion administrateur, notifications e-mail et parcours complet.
+Ne pas fusionner dans `main` avant validation explicite.
