@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chambre-simone-site-preview-migrations",
+  "d1_databases": [
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "simone-reservations",
+      "database_id": "b8393c01-f7cc-47c8-ad9b-e66ebc441871",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
