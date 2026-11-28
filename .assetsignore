@@ -1,0 +1,8 @@
+_worker.js
+wrangler.jsonc
+wrangler.toml
+.assetsignore
+functions/
+migrations/
+*.md
+README*
