@@ -17,6 +17,7 @@ async function authorized(request, env) {
   return signature === expected;
 }
 const isoNow = () => new Date().toISOString();
+const todayParis = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
 async function expireHolds(db) {
   const now = isoNow();
@@ -41,7 +42,7 @@ async function createRequest(request, env) {
   const bookingType = data.bookingType === "gift" ? "gift" : "standard";
   const message = String(data.message || "").trim().slice(0, 1500);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validDate(date) || !Number.isInteger(guests) || guests < 1 || guests > 4) return json({ error: "Merci de vérifier le nom, l'e-mail, la date et le nombre de voyageurs (1 à 4)." }, 400);
-  if (date < new Date().toISOString().slice(0, 10)) return json({ error: "La date choisie est déjà passée." }, 400);
+  if (date < todayParis()) return json({ error: "La date choisie est déjà passée." }, 400);
   const now = isoNow(), expires = new Date(Date.now() + 86400000).toISOString(), id = crypto.randomUUID();
   try {
     await expireHolds(env.DB);
@@ -77,7 +78,7 @@ async function adminReservations(request, env) {
   const action = String(body.action || ""), now = isoNow();
   if (action === "block") {
     const date = String(body.date || "");
-    if (!validDate(date) || date < now.slice(0, 10)) return json({ error: "Date invalide." }, 400);
+    if (!validDate(date) || date < todayParis()) return json({ error: "Date invalide." }, 400);
     await expireHolds(env.DB);
     try {
       await env.DB.prepare("INSERT INTO reservations (id,name,email,arrival_date,status,created_at,updated_at) VALUES (?,'Date bloquée','',?,'blocked',?,?)").bind(crypto.randomUUID(), date, now, now).run();
