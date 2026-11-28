@@ -41,6 +41,7 @@ async function availability(request, env) {
   return json({ dates: results });
 }
 async function createRequest(request, env) {
+  if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
   if (!env.DB) return json({ error: "Le service de réservation n'est pas encore configuré." }, 503);
   let data; try { data = await request.json(); } catch { return json({ error: "Demande illisible." }, 400); }
   const name = String(data.name || "").trim().slice(0, 120);
