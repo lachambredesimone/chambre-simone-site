@@ -14,3 +14,6 @@ CREATE TABLE IF NOT EXISTS reservations (
 );
 CREATE INDEX IF NOT EXISTS idx_reservations_dates_status ON reservations(arrival_date, status);
 CREATE INDEX IF NOT EXISTS idx_reservations_status_expiry ON reservations(status, hold_expires_at);
+
+-- Prevent two active reservations from claiming the same arrival date.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_reservations_active_date ON reservations(arrival_date) WHERE status IN ('pending','confirmed','blocked');
