@@ -67,7 +67,12 @@ async function createRequest(request, env) {
   }
   return json({ ok: true, message: "Votre demande a bien été transmise. La date est réservée temporairement pendant 24 heures, dans l'attente de notre réponse." }, 201);
 }
+function sameOrigin(request) {
+  const origin = request.headers.get("Origin");
+  return !!origin && origin === new URL(request.url).origin;
+}
 async function adminLogin(request, env) {
+  if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
   if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json({ error: "L'administration n'est pas encore configurée." }, 503);
   let body; try { body = await request.json(); } catch { return json({ error: "Requête invalide." }, 400); }
   if (typeof body.password !== "string" || body.password.length > 256 || body.password !== env.ADMIN_PASSWORD) return json({ error: "Mot de passe incorrect." }, 401);
@@ -83,6 +88,7 @@ async function adminReservations(request, env) {
     return json({ reservations: results });
   }
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
+  if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
   let body; try { body = await request.json(); } catch { return json({ error: "Requête invalide." }, 400); }
   const action = String(body.action || ""), now = isoNow();
   if (action === "block") {
@@ -111,7 +117,10 @@ export default {
     if (path === "/api/request" && request.method === "POST") return createRequest(request, env);
     if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
     if (path === "/api/admin/reservations" && ["GET", "POST"].includes(request.method)) return adminReservations(request, env);
-    if (path === "/api/admin/session" && request.method === "DELETE") return new Response(null, { status: 204, headers: { "set-cookie": "simone_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0" } });
+    if (path === "/api/admin/session" && request.method === "DELETE") {
+      if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
+      return new Response(null, { status: 204, headers: { "set-cookie": "simone_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0" } });
+    }
     if (path.startsWith("/api/")) return json({ error: "Route API introuvable." }, 404);
     return env.ASSETS.fetch(request);
   }
