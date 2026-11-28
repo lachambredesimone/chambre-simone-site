@@ -1,5 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 /admin/*
   X-Robots-Tag: noindex
+
+/admin-reservations.html
+  X-Robots-Tag: noindex, nofollow
 
 /content/site.json
   Cache-Control: no-cache
