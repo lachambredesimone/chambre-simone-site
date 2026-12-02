@@ -44,7 +44,7 @@
   },
   "simone_story": "Mamie Simone sait prendre soin de ses hôtes.",
   "package_text": "La nuitée, l’enquête immersive, l’apéritif dînatoire, une bouteille au choix parmi notre sélection et le petit-déjeuner du lendemain sont réunis dans une seule formule.\n\nPour le reste, je m’occupe de tout !",
-  "booking_intro": "Choisissez une date disponible sur le calendrier, votre demande sera étudiée personnellement. \nMarie et Aurélien vous contacteront rapidement pour valider définitivement votre réservation après réception d'un acompte de 30%.",
+  "booking_intro": "Choisissez une date et contactez nous par téléphone ou par mail, votre demande sera étudiée personnellement et rapidement.\nMarie et Aurélien vous enverront le contrat de réservation pour valider votre nuitée chez Simone.",
   "hero_intro": "Une nuit pour 2 dans un univers rétro et chaleureux, un jeu d'énigmes à résoudre à votre rythme, un apéritif dînatoire gourmand et un petit-déjeuner copieux le lendemain.",
   "room_intro": "Une décoration rétro et chaleureuse, des objets qui ont vécu, des boites pleines de mystère, et tout le nécessaire pour profiter tranquillement de votre soirée.",
   "theme": {
@@ -82,7 +82,7 @@
       "image_alt": "Contactez Aurélien au 06.67.62.51.05 pour toute demande de carte cadeau personnalisée.",
       "height": 360,
       "eyebrow": "Envie de faire plaisir",
-      "text": "Rien de plus simple ! A l’étape suivante, remplissez notre formulaire de contact en cochant « la carte cadeau de Simone ». Vous recevrez par mail un joli document que vous pourrez personnaliser et offrir à vos proches. Le bénéficiaire pourra alors réserver la date de son choix (selon les disponibilités) sur le formulaire de réservation en nous fournissant le numéro de la carte cadeau. Elle est valable pendant un an entre la date d’émission et la date réservée. ",
+      "text": "Rien de plus simple, contactez nous par téléphone ou par message. Marie et Aurélien vous enverront par mail un joli document que vous pourrez personnaliser et offrir à vos proches. Le bénéficiaire pourra alors réserver la date de son choix (selon les disponibilités) en nous fournissant le numéro de la carte cadeau. Elle est valable pendant un an entre la date d’émission et la date réservée. ",
       "image_position": "right",
       "background": "normal",
       "visible": true,
