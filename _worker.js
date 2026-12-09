@@ -105,7 +105,12 @@ async function adminReservations(request, env) {
     }
   }
   const id = String(body.id || "");
-  if (!id || !["confirm", "reject"].includes(action)) return json({ error: "Action invalide." }, 400);
+  if (!id || !["confirm", "reject", "cancel"].includes(action)) return json({ error: "Action invalide." }, 400);
+  if (action === "cancel") {
+    const result = await env.DB.prepare("UPDATE reservations SET status='rejected',hold_expires_at=NULL,updated_at=? WHERE id=? AND status='confirmed'").bind(now, id).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette réservation n'est plus confirmée ou a déjà été annulée." }, 409);
+    return json({ ok: true });
+  }
   const status = action === "confirm" ? "confirmed" : "rejected";
   const result = await env.DB.prepare("UPDATE reservations SET status=?,hold_expires_at=NULL,updated_at=? WHERE id=? AND status='pending' AND hold_expires_at > ?").bind(status, now, id, now).run();
   if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'est plus en attente ou son délai a expiré." }, 409);
