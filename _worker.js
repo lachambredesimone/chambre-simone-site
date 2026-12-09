@@ -37,7 +37,7 @@ async function availability(request, env) {
   const url = new URL(request.url), from = url.searchParams.get("from"), to = url.searchParams.get("to");
   if (!validDate(from) || !validDate(to) || from > to) return json({ error: "Période invalide." }, 400);
   await expireHolds(env.DB);
-  const { results } = await env.DB.prepare("SELECT arrival_date, status FROM reservations WHERE arrival_date BETWEEN ? AND ? AND status IN ('pending','confirmed','blocked') ORDER BY arrival_date").bind(from, to).all();
+  const { results } = await env.DB.prepare("SELECT arrival_date, status FROM reservations WHERE arrival_date BETWEEN ? AND ? AND status IN ('pending','accepted','confirmed','blocked') ORDER BY arrival_date").bind(from, to).all();
   return json({ dates: results });
 }
 async function createRequest(request, env) {
@@ -105,7 +105,7 @@ async function adminReservations(request, env) {
     }
   }
   const id = String(body.id || "");
-  if (!id || !["confirm", "reject", "cancel", "unblock"].includes(action)) return json({ error: "Action invalide." }, 400);
+  if (!id || !["accept", "deposit_received", "reject", "cancel", "unblock"].includes(action)) return json({ error: "Action invalide." }, 400);
   if (action === "unblock") {
     const result = await env.DB.prepare("UPDATE reservations SET status='rejected',updated_at=? WHERE id=? AND status='blocked'").bind(now, id).run();
     if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette date n'est plus bloquée ou a déjà été libérée." }, 409);
@@ -116,10 +116,22 @@ async function adminReservations(request, env) {
     if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette réservation n'est plus confirmée ou a déjà été annulée." }, 409);
     return json({ ok: true });
   }
-  const status = action === "confirm" ? "confirmed" : "rejected";
-  const result = await env.DB.prepare("UPDATE reservations SET status=?,hold_expires_at=NULL,updated_at=? WHERE id=? AND status='pending' AND hold_expires_at > ?").bind(status, now, id, now).run();
-  if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'est plus en attente ou son délai a expiré." }, 409);
-  return json({ ok: true });
+  if (action === "accept") {
+    const result = await env.DB.prepare("UPDATE reservations SET status='accepted',hold_expires_at=NULL,updated_at=? WHERE id=? AND status='pending' AND hold_expires_at > ?").bind(now, id, now).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'est plus en attente ou son délai a expiré." }, 409);
+    return json({ ok: true });
+  }
+  if (action === "deposit_received") {
+    const result = await env.DB.prepare("UPDATE reservations SET status='confirmed',updated_at=? WHERE id=? AND status='accepted'").bind(now, id).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'attend plus le versement d'un acompte." }, 409);
+    return json({ ok: true });
+  }
+  if (action === "reject") {
+    const result = await env.DB.prepare("UPDATE reservations SET status='rejected',hold_expires_at=NULL,updated_at=? WHERE id=? AND status IN ('pending','accepted')").bind(now, id).run();
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande ne peut plus être refusée." }, 409);
+    return json({ ok: true });
+  }
+  return json({ error: "Action invalide." }, 400);
 }
 export default {
   async fetch(request, env) {
