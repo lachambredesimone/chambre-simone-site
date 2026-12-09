@@ -4,8 +4,8 @@
   "d1_databases": [
     {
       "binding": "PREVIEW_DB",
-      "database_name": "simone-reservations",
-      "database_id": "b8393c01-f7cc-47c8-ad9b-e66ebc441871",
+      "database_name": "simone-reservations-staging",
+      "database_id": "8fcf0334-7123-483e-ad93-2b2400f9b41a",
       "migrations_dir": "migrations"
     }
   ]
