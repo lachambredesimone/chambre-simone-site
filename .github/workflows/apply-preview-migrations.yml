@@ -1,0 +1,31 @@
+name: Apply reservation preview database migrations
+
+on:
+  push:
+    branches:
+      - feature/reservation-system
+    paths:
+      - migrations/**
+      - .github/workflows/apply-preview-migrations.yml
+
+permissions:
+  contents: read
+
+jobs:
+  migrate-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Apply migrations to the staging database only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.171.0 d1 migrations apply simone-reservations-staging --remote --config wrangler.preview-migrations.jsonc
