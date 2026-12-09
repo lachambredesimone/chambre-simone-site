@@ -85,7 +85,7 @@ async function adminReservations(request, env) {
   if (!env.DB) return json({ error: "Base de données non configurée." }, 503);
   if (request.method === "GET") {
     await expireHolds(env.DB);
-    const { results } = await env.DB.prepare("SELECT * FROM reservations WHERE status IN ('pending','confirmed','blocked') ORDER BY arrival_date ASC").all();
+    const { results } = await env.DB.prepare("SELECT * FROM reservations WHERE status IN ('pending','accepted','confirmed','blocked') ORDER BY arrival_date ASC").all();
     return json({ reservations: results });
   }
   if (request.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
