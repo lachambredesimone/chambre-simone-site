@@ -36,7 +36,6 @@
     const steps = (data.night_steps || []).map((s,i) => `<article class="step"><div class="number">0${i+1}</div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></article>`).join('');
     const gallery = (data.gallery || []).filter(g => g.image).map(g => `<figure>${imgFrame(g.image, g.caption || 'La Chambre de Simone', g.zoom, g.x, g.y, g.height || 260)}${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
     const email = String(data.email || '').trim();
-    const phone = String(data.phone || '').trim();
     const bookingAction = `<a class="button" href="/reservations.html">Consulter les disponibilités et demander une réservation</a>`;
     const extras = (data.sections || []).map(renderExtra).join('');
     root.innerHTML = `
@@ -53,7 +52,7 @@
       <section class="price-band"><div><div class="eyebrow" style="color:#f5e5d9">Une formule complète pour deux</div><h2>Vous n’avez plus qu’à profiter.</h2>${textBlock(data.package_text || '')}</div><aside><div class="eyebrow">Tarif du séjour</div><h3>${esc(data.price_week || 'À préciser')}</h3><p>Du dimanche soir au jeudi soir</p><hr><h3>${esc(data.price_weekend || 'À préciser')}</h3><p>Vendredi, samedi et veille de jour férié</p><a class="button" href="#reservation">Demander une date</a></aside></section>
       ${gallery ? `<section class="section center"><div class="eyebrow">Un aperçu de la maison</div><h2 class="section-heading">Quelques souvenirs de chez Simone</h2><div class="gallery">${gallery}</div></section>` : ''}
       ${extras}
-      <section class="section" id="reservation"><div class="booking"><div class="eyebrow">À vous de jouer</div><h2 class="section-heading">Envie de venir chez Simone ?</h2><p class="lead">${esc(data.booking_intro || '')}</p><div class="booking-card"><p><strong>Votre demande de séjour</strong></p><p>Consultez le calendrier et envoyez-nous votre demande de séjour. Nous vous répondrons personnellement pour confirmer la réservation. Aucun paiement n’est demandé à cette étape.</p><div class="contact-links">${bookingAction}${phone ? `<a class="button" href="tel:${esc(phone.replace(/[^+\d]/g,''))}">Appeler ${esc(phone)}</a>` : ''}</div></div></div></section>`;
+      <section class="section" id="reservation"><div class="booking"><div class="eyebrow">À vous de jouer</div><h2 class="section-heading">Envie de venir chez Simone ?</h2><p class="lead">${esc(data.booking_intro || '')}</p><div class="booking-card"><p><strong>Votre demande de séjour</strong></p><p>Consultez le calendrier et envoyez-nous votre demande de séjour. Nous vous répondrons personnellement pour confirmer la réservation. Aucun paiement n’est demandé à cette étape.</p><div class="contact-links">${bookingAction}</div></div></div></section>`;
 
     document.title = data.brand_name || 'La Chambre de Simone';
     const description = data.hero_intro || 'Une nuit insolite à Vertou, près de Nantes.';
