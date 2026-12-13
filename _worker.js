@@ -28,6 +28,15 @@ const validDate = value => {
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
+async function consumeRateLimit(request, env, scope, limit, windowSeconds) {
+  if (!env.DB || !env.SESSION_SECRET) return { error: json({ error: "Protection anti-abus momentanément indisponible." }, 503) };
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = await hmac(scope + ":" + ip, env.SESSION_SECRET);
+  const now = Math.floor(Date.now() / 1000), windowStart = now - (now % windowSeconds);
+  const row = await env.DB.prepare("INSERT INTO rate_limits (key,window_start,count) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.window_start < ? THEN 1 ELSE rate_limits.count+1 END, window_start=CASE WHEN rate_limits.window_start < ? THEN excluded.window_start ELSE rate_limits.window_start END RETURNING count").bind(key, windowStart, windowStart, windowStart).first();
+  if (row && row.count > limit) return { error: json({ error: "Trop de tentatives. Merci de patienter avant de réessayer." }, 429, { "retry-after": String(windowSeconds - (now - windowStart)) }) };
+  return {};
+}
 async function expireHolds(db) {
   const now = isoNow();
   await db.prepare("UPDATE reservations SET status='expired', updated_at=? WHERE status='pending' AND hold_expires_at <= ?").bind(now, now).run();
@@ -43,6 +52,8 @@ async function availability(request, env) {
 async function createRequest(request, env) {
   if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
   if (!env.DB) return json({ error: "Le service de réservation n'est pas encore configuré." }, 503);
+  const limit = await consumeRateLimit(request, env, "public-request", 5, 3600);
+  if (limit.error) return limit.error;
   let data; try { data = await request.json(); } catch { return json({ error: "Demande illisible." }, 400); }
   const name = String(data.name || "").trim().slice(0, 120);
   const email = String(data.email || "").trim().slice(0, 254);
@@ -61,11 +72,19 @@ async function createRequest(request, env) {
     if (/unique|constraint/i.test(String(error))) return json({ error: "Cette date n'est malheureusement plus disponible. Merci d'en choisir une autre." }, 409);
     return json({ error: "Impossible d'enregistrer la demande pour le moment." }, 500);
   }
+  let notificationStatus = "not_configured";
   if (env.RESEND_API_KEY && env.NOTIFY_EMAIL) {
     try {
-      await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.EMAIL_FROM || "La Chambre de Simone <onboarding@resend.dev>", to: [env.NOTIFY_EMAIL], subject: "Nouvelle demande de réservation", text: "Nouvelle demande de " + name + " (" + email + ") pour le " + date + ". Consultez l'administration pour répondre." }) });
-    } catch (error) { /* La demande reste enregistrée même si l'e-mail échoue. */ }
+      const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ from: env.EMAIL_FROM || "La Chambre de Simone <onboarding@resend.dev>", to: [env.NOTIFY_EMAIL], subject: "Nouvelle demande de réservation", text: "Nouvelle demande de " + name + " (" + email + ") pour le " + date + ". Consultez l'administration pour répondre." }) });
+      notificationStatus = response.ok ? "sent" : "failed";
+      if (!response.ok) console.error("Resend notification failed; HTTP status:", response.status);
+    } catch (error) {
+      notificationStatus = "failed";
+      console.error("Resend notification request failed.");
+    }
   }
+  try { await env.DB.prepare("UPDATE reservations SET notification_status=? WHERE id=?").bind(notificationStatus, id).run(); }
+  catch (error) { console.error("Could not save notification status for reservation."); }
   return json({ ok: true, message: "Votre demande a bien été transmise. La date est réservée temporairement pendant 24 heures, dans l'attente de notre réponse." }, 201);
 }
 function sameOrigin(request) {
@@ -74,7 +93,9 @@ function sameOrigin(request) {
 }
 async function adminLogin(request, env) {
   if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
-  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json({ error: "L'administration n'est pas encore configurée." }, 503);
+  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.DB) return json({ error: "L'administration n'est pas encore configurée." }, 503);
+  const limit = await consumeRateLimit(request, env, "admin-login", 5, 900);
+  if (limit.error) return limit.error;
   let body; try { body = await request.json(); } catch { return json({ error: "Requête invalide." }, 400); }
   if (typeof body.password !== "string" || body.password.length > 256 || body.password !== env.ADMIN_PASSWORD) return json({ error: "Mot de passe incorrect." }, 401);
   const exp = String(Math.floor(Date.now() / 1000) + 8 * 60 * 60), signature = await hmac(exp, env.SESSION_SECRET);
