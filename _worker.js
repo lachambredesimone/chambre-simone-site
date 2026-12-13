@@ -59,10 +59,10 @@ async function createRequest(request, env) {
   const email = String(data.email || "").trim().slice(0, 254);
   const phone = String(data.phone || "").trim().slice(0, 40);
   const date = String(data.date || "");
-  const guests = Number(data.guests || 2);
+  const guests = 2;
   const bookingType = data.bookingType === "gift" ? "gift" : "standard";
   const message = String(data.message || "").trim().slice(0, 1500);
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validDate(date) || !Number.isInteger(guests) || guests < 1 || guests > 4) return json({ error: "Merci de vérifier le nom, l'e-mail, la date et le nombre de voyageurs (1 à 4)." }, 400);
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validDate(date)) return json({ error: "Merci de vérifier le nom, l'e-mail, la date et le nombre de voyageurs (1 à 4)." }, 400);
   if (date < todayParis()) return json({ error: "La date choisie est déjà passée." }, 400);
   const now = isoNow(), expires = new Date(Date.now() + 86400000).toISOString(), id = crypto.randomUUID();
   try {
