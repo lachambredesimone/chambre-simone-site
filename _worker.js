@@ -144,7 +144,7 @@ async function adminReservations(request, env) {
   }
   if (action === "deposit_received") {
     const result = await env.DB.prepare("UPDATE reservations SET status='confirmed',updated_at=? WHERE id=? AND status='accepted'").bind(now, id).run();
-    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'attend plus le versement d'un acompte." }, 409);
+    if (!result.meta || result.meta.changes !== 1) return json({ error: "Cette demande n'attend plus le versement des arrhes." }, 409);
     return json({ ok: true });
   }
   if (action === "reject") {
