@@ -274,7 +274,7 @@ export default {
       const reservation = await env.DB.prepare("SELECT * FROM reservations WHERE id=?").bind(id).first();
       if (!reservation || !["accepted", "confirmed"].includes(reservation.status)) return json({ error: "Le contrat PDF est disponible uniquement pour une réservation acceptée ou confirmée." }, 404);
       const pdf = makeContractPdf(reservation);
-      return new Response(pdf, { status: 200, headers: { "content-type": "application/pdf", "content-disposition": "inline; filename=\\"Contrat-La-Chambre-de-Simone.pdf\\"", "cache-control": "no-store" } });
+      return new Response(pdf, { status: 200, headers: { "content-type": "application/pdf", "content-disposition": "inline; filename=Contrat-La-Chambre-de-Simone.pdf", "cache-control": "no-store" } });
     }
     if (path === "/api/admin/reservations" && ["GET", "POST"].includes(request.method)) return adminReservations(request, env);
     if (path === "/api/admin/session" && request.method === "DELETE") {
