@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chambre-simone-site",
+  "main": "_worker.js",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "simone-reservations-staging",
+      "database_id": "8fcf0334-7123-483e-ad93-2b2400f9b41a",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}

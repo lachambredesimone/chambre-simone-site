@@ -1,7 +1,7 @@
 backend:
   name: turbo-github
   turbo_site_id: bd3f610d-d7ca-4751-a75c-5f25b92d6f80
-  branch: main
+  branch: integration/reservation-system
 
 media_folder: "images"
 public_folder: "/images"
