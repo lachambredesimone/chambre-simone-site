@@ -117,54 +117,92 @@ function makeContractPdf(x) {
   const sent=new Date(),arrhesDue=new Date(sent);arrhesDue.setDate(arrhesDue.getDate()+10);
   const soldeDue=new Date(arrival);soldeDue.setDate(soldeDue.getDate()-7);if(soldeDue<sent)soldeDue.setTime(sent.getTime());
   const df=d=>d.toLocaleDateString("fr-FR");
-  const paragraphs=[
-    "LA CHAMBRE DE SIMONE","CONTRAT DE RESERVATION - SEJOUR AVEC EXPERIENCE IMMERSIVE","",
-    "PROPRIETAIRE : Aurelien DANGLARD, 4 rue des Bauches - 44120 VERTOU",
-    "Telephone : 06 67 62 51 05 | lachambredesimone@gmail.com",
-    "Hebergement : 4 rue des Bauches - 44120 VERTOU","","1. IDENTITE DU CLIENT",
-    "Nom et prenom : "+x.name,"Adresse : "+(x.address||"Non renseignee"),"Telephone : "+(x.phone||"Non renseigne"),"E-mail : "+x.email,"",
-    "2. DETAILS DU SEJOUR","Arrivee : "+frDate(x.arrival_date),"Depart : "+df(departure),
-    "Duree : 1 nuit | Voyageurs : 2 personnes",
-    "Formule : nuit a La Chambre de Simone avec experience immersive, aperitif dinatoire et petit-dejeuner.","",
-    "3. PRIX ET MODALITES DE PAIEMENT","Prix total du sejour : "+euro(total),
-    "Arrhes (30 %) : "+euro(arrhes)+" - a verser au plus tard le "+df(arrhesDue),
-    "Solde (70 %) : "+euro(solde)+" - a regler au plus tard le "+df(soldeDue),
-    "Les arrhes sont a verser dans un delai maximal de 10 jours a compter de l'envoi du contrat.",
-    "Le solde est a regler au plus tard une semaine avant l'arrivee.",
-    "Moyens de paiement : cheque, Wero ou virement bancaire. Les coordonnees de paiement",
-    "seront communiquees avec le present contrat ou sur demande.",
-    "La reservation est definitivement confirmee apres reception des arrhes et confirmation",
-    "ecrite du proprietaire. A defaut de versement dans le delai indique, la date pourra etre liberee.","",
-    "4. TAXE DE SEJOUR","La taxe de sejour n'est pas comprise dans le prix. Elle est due par chaque personne majeure,",
-    "pour chaque nuitee, selon le tarif en vigueur fixe par Nantes Metropole. Elle sera collectee",
-    "par le proprietaire a l'arrivee et reversee a la collectivite.","",
-    "5. ANNULATION ET REPORT","Annulation par le client : les arrhes versees restent acquises au proprietaire.",
-    "Annulation par le proprietaire : sauf force majeure ou disposition legale contraire,",
-    "le proprietaire restitue au client le double des arrhes recues.",
-    "Non-presentation : les arrhes restent acquises ; aucun paiement complementaire du solde",
-    "ne sera exige.",
-    "Report : en cas d'impossibilite exceptionnelle, le proprietaire peut proposer un report,",
-    "sous reserve de l'accord du client. Si le client accepte, les arrhes sont reportees sans frais.",
-    "A defaut d'accord, les regles legales applicables a l'annulation par le proprietaire s'appliquent.",
-    "Toute annulation ou demande de report doit etre notifiee par e-mail.","",
-    "6. ENGAGEMENT DES PARTIES","Le client accepte les conditions du present contrat. Toute modification du sejour doit",
-    "faire l'objet d'un accord ecrit entre les parties.","",
-    "Fait a : .............................................   Le : .............................................","",
-    "Signature du client (precedee de « Lu et approuve ») :",
-    "","",
-    "Signature du proprietaire :","","",
-    "Contrat genere le "+df(sent)+". Verifier les informations et echeances avant signature."
-  ];
-  const lines=paragraphs.flatMap(p=>{if(!p)return [""];const out=[];while(p.length>88){let cut=p.lastIndexOf(" ",88);if(cut<40)cut=88;out.push(p.slice(0,cut));p=p.slice(cut).trimStart();}out.push(p);return out;});
-  const pages=[];for(let i=0;i<lines.length;i+=48)pages.push(lines.slice(i,i+48));
-  const objects=[];const add=s=>{objects.push(s);return objects.length;};
-  const catalog=add(""),pagesId=add(""),font=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),pageIds=[];
-  for(const pageLines of pages){
-    let stream="BT\n/F1 10 Tf\n48 794 Td\n14 TL\n";
-    for(const line of pageLines)stream+="<"+cp1252Hex(line)+"> Tj T*\n";
-    stream+="ET";
+  const rose=[0.50,0.35,0.40], pale=[0.97,0.94,0.95], ink=[0.20,0.18,0.19], muted=[0.42,0.38,0.39], line=[0.82,0.78,0.79];
+  const pages=[],newPage=()=>{const p={ops:[],y:790};pages.push(p);return p;};let page=newPage();
+  const color=(c)=>c.map(v=>v.toFixed(3)).join(" ");
+  const txt=(s,x,y,size=9,bold=false,col=ink)=>page.ops.push("BT /F"+(bold?"2":"1")+" "+size+" Tf "+color(col)+" rg 1 0 0 1 "+x+" "+y+" Tm <"+cp1252Hex(s)+"> Tj ET");
+  const rect=(x,y,w,h,fill,stroke=line)=>{page.ops.push(color(fill)+" rg "+x+" "+y+" "+w+" "+h+" re f");page.ops.push(color(stroke)+" RG 0.6 w "+x+" "+y+" "+w+" "+h+" re S");};
+  const rule=(x1,y1,x2,y2,col=line)=>page.ops.push(color(col)+" RG 0.6 w "+x1+" "+y1+" m "+x2+" "+y2+" l S");
+  const wrap=(s,max=90)=>{const words=String(s).split(/\s+/),out=[];let row="";for(const word of words){const test=row?row+" "+word:word;if(test.length>max&&row){out.push(row);row=word;}else row=test;}if(row)out.push(row);return out;};
+  const paragraph=(s,{size=8.5,bold=false,col=ink,max=112,leading=12,indent=0}={})=>{for(const row of wrap(s,max)){if(page.y<65){page=newPage();}txt(row,42+indent,page.y,size,bold,col);page.y-=leading;}page.y-=3;};
+  const heading=(n,title)=>{if(page.y<100)page=newPage();page.y-=3;txt(n+"  "+title.toUpperCase(),42,page.y,11,true,rose);page.y-=9;rule(42,page.y,553,page.y,rose);page.y-=16;};
+  const table=(rows,widths,{font=8.4,rowH=23,firstFill=pale}={})=>{
+    const totalW=widths.reduce((a,b)=>a+b,0);
+    for(const row of rows){
+      const cells=row.map((v,i)=>wrap(v,Math.max(12,Math.floor(widths[i]/4.6))));
+      const n=Math.max(...cells.map(a=>a.length)),h=Math.max(rowH,n*10+10);
+      if(page.y-h<55){page=newPage();}
+      let x=42;
+      for(let i=0;i<row.length;i++){
+        rect(x,page.y-h,widths[i],h,i===0?firstFill:[1,1,1]);
+        const lines=cells[i],startY=page.y-(h-(lines.length*10))/2-9;
+        lines.forEach((lineText,j)=>txt(lineText,x+6,startY-j*10,font,i===0,ink));
+        x+=widths[i];
+      }
+      page.y-=h;
+    }
+    page.y-=8;
+  };
+  // Elegant first-page heading, matching the earlier contract's rose-powder identity.
+  txt("LA CHAMBRE DE SIMONE",105,page.y,20,true,rose);page.y-=20;
+  txt("Contrat de réservation – Séjour avec expérience immersive",112,page.y,9,false,muted);page.y-=25;
+  table([
+    ["PROPRIÉTAIRE","Aurélien DANGLARD"],
+    ["Adresse","4 rue des Bauches – 44120 VERTOU"],
+    ["Téléphone / e-mail","06 67 62 51 05 · lachambredesimone@gmail.com"],
+    ["Adresse de l’hébergement","4 rue des Bauches – 44120 VERTOU"]
+  ],[128,383],{rowH:22,font:8.5});
+  heading("1.","Identité du client");
+  table([
+    ["Nom et prénom",x.name||""],
+    ["Adresse",x.address||""],
+    ["Téléphone",x.phone||""],
+    ["Adresse e-mail",x.email||""]
+  ],[128,383],{rowH:23});
+  heading("2.","Détails du séjour");
+  table([
+    ["Arrivée",frDate(x.arrival_date),"Départ",df(departure)],
+    ["Nombre de nuits","1","Voyageurs","2 personnes"],
+    ["Formule","Une nuit à La Chambre de Simone avec expérience immersive, apéritif dînatoire et petit-déjeuner."]
+  ],[95,165,80,169],{rowH:25,font:8.2});
+  heading("3.","Prix du séjour et modalités de paiement");
+  paragraph("Le tarif pour deux personnes comprend l’hébergement pour une nuit, l’expérience immersive, l’apéritif dînatoire et le petit-déjeuner.",{size:8.2,max:116});
+  table([
+    ["Prix total du séjour",euro(total)],
+    ["Arrhes de 30 %",euro(arrhes)],
+    ["Solde restant dû (70 %)",euro(solde)],
+    ["Date limite de versement des arrhes",df(arrhesDue)],
+    ["Date limite de paiement du solde",df(soldeDue)]
+  ],[340,171],{rowH:22,font:8.5});
+  paragraph("Les arrhes, correspondant à 30 % du montant total du séjour, sont à verser dans un délai maximal de 10 jours à compter de l’envoi du présent contrat. Le solde de 70 % est à régler au plus tard une semaine avant l’arrivée.",{size:8.1,max:118,leading:11});
+  paragraph("Moyens de paiement : chèque, Wero ou virement bancaire. Les coordonnées nécessaires au paiement seront communiquées avec le présent contrat ou sur demande.",{size:8.1,max:118,leading:11});
+  paragraph("La réservation est définitivement confirmée après réception des arrhes et confirmation écrite du propriétaire. À défaut de versement dans le délai indiqué, le propriétaire pourra remettre la date à la réservation.",{size:8.1,max:118,leading:11});
+  heading("4.","Taxe de séjour");
+  paragraph("La taxe de séjour n’est pas comprise dans le prix du séjour. Elle est due par chaque personne majeure, pour chaque nuitée, conformément au tarif en vigueur fixé par Nantes Métropole. Elle sera collectée par le propriétaire à l’arrivée des voyageurs et reversée à la collectivité.",{size:8.1,max:118,leading:11});
+  heading("5.","Conditions d’annulation et de report");
+  table([
+    ["Annulation par le client","Les arrhes versées restent acquises au propriétaire et ne sont pas remboursées."],
+    ["Annulation par le propriétaire","Sauf cas de force majeure ou disposition légale contraire, le propriétaire restitue au client le double des arrhes reçues."],
+    ["Non-présentation du client","En l’absence d’arrivée et sans annulation préalable, les arrhes restent acquises au propriétaire. Aucun paiement complémentaire du solde ne sera exigé."]
+  ],[145,366],{rowH:34,font:8.1});
+  paragraph("Report du séjour : en cas d’impossibilité exceptionnelle d’assurer le séjour aux dates convenues, le propriétaire pourra proposer au client un report à une date ultérieure, sous réserve de son accord. En cas d’acceptation, les arrhes déjà versées seront intégralement reportées sur la nouvelle réservation, sans frais supplémentaires. Si aucun accord de report n’est trouvé, les règles légales applicables à l’annulation par le propriétaire s’appliqueront.",{size:8,max:118,leading:10});
+  paragraph("Toute annulation ou demande de report doit être notifiée par écrit (e-mail).",{size:8.1,max:118,leading:11});
+  heading("6.","Engagement des parties");
+  paragraph("Le client déclare avoir pris connaissance des conditions du présent contrat et les accepter. Le propriétaire s’engage à mettre l’hébergement à disposition aux dates convenues et selon la formule décrite. Toute modification du séjour devra faire l’objet d’un accord écrit entre les parties.",{size:8.1,max:118,leading:11});
+  if(page.y<150)page=newPage();
+  page.y-=5;txt("Fait à ................................................",42,page.y,8.5,false,ink);txt("Le ................................................",310,page.y,8.5,false,ink);page.y-=22;
+  txt("Signature du client",42,page.y,8.5,true,ink);txt("Signature du propriétaire",310,page.y,8.5,true,ink);page.y-=13;
+  txt("(précédée de la mention « Lu et approuvé »)",42,page.y,7.5,false,muted);page.y-=50;
+  rule(42,page.y,250,page.y,line);rule(310,page.y,553,page.y,line);page.y-=20;
+  paragraph("Contrat généré le "+df(sent)+". Version de travail à faire vérifier avant utilisation commerciale.",{size:7.3,col:muted,max:120,leading:9});
+  // Page numbers and understated footer.
+  pages.forEach((p,i)=>{p.ops.push("0.70 0.66 0.67 RG 0.5 w 42 38 m 553 38 l S");p.ops.push("BT /F1 7 Tf 0.48 0.44 0.45 rg 1 0 0 1 42 25 Tm <"+cp1252Hex("La Chambre de Simone – Contrat de réservation")+"> Tj ET");p.ops.push("BT /F1 7 Tf 0.48 0.44 0.45 rg 1 0 0 1 515 25 Tm <"+cp1252Hex("Page "+(i+1)) +"> Tj ET");});
+  const objects=[],add=s=>{objects.push(s);return objects.length;};
+  const catalog=add(""),pagesId=add(""),font=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),fontBold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),pageIds=[];
+  for(const p of pages){
+    const stream=p.ops.join("\n");
     const streamId=add("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
-    const pageId=add("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+font+" 0 R >> >> /Contents "+streamId+" 0 R >>");
+    const pageId=add("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+font+" 0 R /F2 "+fontBold+" 0 R >> >> /Contents "+streamId+" 0 R >>");
     pageIds.push(pageId);
   }
   objects[catalog-1]="<< /Type /Catalog /Pages "+pagesId+" 0 R >>";
