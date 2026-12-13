@@ -58,16 +58,17 @@ async function createRequest(request, env) {
   const name = String(data.name || "").trim().slice(0, 120);
   const email = String(data.email || "").trim().slice(0, 254);
   const phone = String(data.phone || "").trim().slice(0, 40);
+  const address = String(data.address || "").trim().slice(0, 300);
   const date = String(data.date || "");
   const guests = 2;
   const bookingType = data.bookingType === "gift" ? "gift" : "standard";
   const message = String(data.message || "").trim().slice(0, 1500);
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validDate(date)) return json({ error: "Merci de vérifier le nom, l'e-mail, la date et le nombre de voyageurs (1 à 4)." }, 400);
+  if (!name || !address || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !validDate(date)) return json({ error: "Merci de renseigner votre nom, votre adresse postale, votre numéro de téléphone, une adresse e-mail valide et une date disponible." }, 400);
   if (date < todayParis()) return json({ error: "La date choisie est déjà passée." }, 400);
   const now = isoNow(), expires = new Date(Date.now() + 86400000).toISOString(), id = crypto.randomUUID();
   try {
     await expireHolds(env.DB);
-    await env.DB.prepare("INSERT INTO reservations (id,name,email,phone,arrival_date,guests,booking_type,message,status,hold_expires_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,'pending',?,?,?)").bind(id,name,email,phone,date,guests,bookingType,message,expires,now,now).run();
+    await env.DB.prepare("INSERT INTO reservations (id,name,email,phone,address,arrival_date,guests,booking_type,message,status,hold_expires_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?,?,?)").bind(id,name,email,phone,address,date,guests,bookingType,message,expires,now,now).run();
   } catch (error) {
     if (/unique|constraint/i.test(String(error))) return json({ error: "Cette date n'est malheureusement plus disponible. Merci d'en choisir une autre." }, 409);
     return json({ error: "Impossible d'enregistrer la demande pour le moment." }, 500);
