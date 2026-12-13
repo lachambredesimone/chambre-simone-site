@@ -266,6 +266,16 @@ export default {
     if (path === "/api/availability" && request.method === "GET") return availability(request, env);
     if (path === "/api/request" && request.method === "POST") return createRequest(request, env);
     if (path === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
+    if (path === "/api/admin/contract.pdf" && request.method === "GET") {
+      if (!await authorized(request, env)) return json({ error: "Non autorisé." }, 401);
+      if (!env.DB) return json({ error: "Base de données non configurée." }, 503);
+      const id = url.searchParams.get("id") || "";
+      if (!id || id.length > 100) return json({ error: "Réservation introuvable." }, 400);
+      const reservation = await env.DB.prepare("SELECT * FROM reservations WHERE id=?").bind(id).first();
+      if (!reservation || !["accepted", "confirmed"].includes(reservation.status)) return json({ error: "Le contrat PDF est disponible uniquement pour une réservation acceptée ou confirmée." }, 404);
+      const pdf = makeContractPdf(reservation);
+      return new Response(pdf, { status: 200, headers: { "content-type": "application/pdf", "content-disposition": "inline; filename=\\"Contrat-La-Chambre-de-Simone.pdf\\"", "cache-control": "no-store" } });
+    }
     if (path === "/api/admin/reservations" && ["GET", "POST"].includes(request.method)) return adminReservations(request, env);
     if (path === "/api/admin/session" && request.method === "DELETE") {
       if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
