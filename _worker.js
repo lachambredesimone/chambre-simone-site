@@ -49,6 +49,20 @@ async function availability(request, env) {
   const { results } = await env.DB.prepare("SELECT arrival_date, status FROM reservations WHERE arrival_date BETWEEN ? AND ? AND status IN ('pending','accepted','confirmed','blocked') ORDER BY arrival_date").bind(from, to).all();
   return json({ dates: results });
 }
+
+async function sendRequestAcknowledgement({name,email,date},env) {
+  if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return "not_configured";
+  const safeName=String(name).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  try {
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({
+      from:env.EMAIL_FROM,to:[email],subject:"Nous avons bien reçu votre demande - La Chambre de Simone",
+      html:"<p>Bonjour "+safeName+",</p><p>Nous avons bien reçu votre demande de réservation pour le <strong>"+frDate(date)+"</strong>.</p><p>Votre date est réservée temporairement pendant 24 heures, dans l’attente de notre réponse. Cette demande ne constitue pas encore une confirmation définitive du séjour.</p><p>Nous reviendrons vers vous dès que possible.</p><p>Bien cordialement,<br>La Chambre de Simone</p>"
+    })});
+    if(!response.ok){console.error("Resend customer acknowledgement failed; HTTP status:",response.status);return "failed";}
+    return "sent";
+  }catch(error){console.error("Resend customer acknowledgement request failed.");return "failed";}
+}
+
 async function createRequest(request, env) {
   if (!sameOrigin(request)) return json({ error: "Origine de requête invalide." }, 403);
   if (!env.DB) return json({ error: "Le service de réservation n'est pas encore configuré." }, 503);
@@ -86,7 +100,8 @@ async function createRequest(request, env) {
   }
   try { await env.DB.prepare("UPDATE reservations SET notification_status=? WHERE id=?").bind(notificationStatus, id).run(); }
   catch (error) { console.error("Could not save notification status for reservation."); }
-  return json({ ok: true, message: "Votre demande a bien été transmise. La date est réservée temporairement pendant 24 heures, dans l'attente de notre réponse." }, 201);
+  const acknowledgementStatus = await sendRequestAcknowledgement({name,email,date},env);
+  return json({ ok: true, acknowledgement_status: acknowledgementStatus, message: "Votre demande a bien été transmise. La date est réservée temporairement pendant 24 heures, dans l'attente de notre réponse." }, 201);
 }
 
 function easterSunday(year) {
