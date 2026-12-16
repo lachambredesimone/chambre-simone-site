@@ -127,7 +127,7 @@ function cp1252Hex(text) {
   return Array.from(text).map(ch=>{const n=special[ch]??ch.charCodeAt(0);return (n>=32&&n<=255?n:63).toString(16).padStart(2,"0");}).join("").toUpperCase();
 }
 function makeContractPdf(x) {
-  const signatureBase64 = "BASE64SIGPLACEHOLDER";
+  const signatureBase64 = "REPLACE_WITH_SIGNATURE_BASE64";
   const total=stayPrice(x.arrival_date),arrhes=Math.round(total*.30*100)/100,solde=Math.round((total-arrhes)*100)/100;
   const arrival=new Date(x.arrival_date+"T12:00:00"),departure=new Date(arrival);departure.setDate(departure.getDate()+1);
   const sent=new Date(),arrhesDue=new Date(sent);arrhesDue.setDate(arrhesDue.getDate()+10);
