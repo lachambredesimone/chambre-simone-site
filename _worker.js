@@ -127,6 +127,7 @@ function cp1252Hex(text) {
   return Array.from(text).map(ch=>{const n=special[ch]??ch.charCodeAt(0);return (n>=32&&n<=255?n:63).toString(16).padStart(2,"0");}).join("").toUpperCase();
 }
 function makeContractPdf(x) {
+  const signatureBase64 = "BASE64SIGPLACEHOLDER";
   const total=stayPrice(x.arrival_date),arrhes=Math.round(total*.30*100)/100,solde=Math.round((total-arrhes)*100)/100;
   const arrival=new Date(x.arrival_date+"T12:00:00"),departure=new Date(arrival);departure.setDate(departure.getDate()+1);
   const sent=new Date(),arrhesDue=new Date(sent);arrhesDue.setDate(arrhesDue.getDate()+10);
@@ -208,16 +209,21 @@ function makeContractPdf(x) {
   page.y-=5;txt("Fait à ................................................",42,page.y,8.5,false,ink);txt("Le ................................................",310,page.y,8.5,false,ink);page.y-=22;
   txt("Signature du client",42,page.y,8.5,true,ink);txt("Signature du propriétaire",310,page.y,8.5,true,ink);page.y-=13;
   txt("(précédée de la mention « Lu et approuvé »)",42,page.y,7.5,false,muted);page.y-=50;
-  rule(42,page.y,250,page.y,line);rule(310,page.y,553,page.y,line);page.y-=20;
-  paragraph("Contrat généré le "+df(sent)+". Version de travail à faire vérifier avant utilisation commerciale.",{size:7.3,col:muted,max:120,leading:9});
+  rule(42,page.y,250,page.y,line);rule(310,page.y,553,page.y,line);
+  page.ops.push("q 105 0 0 54 375 "+(page.y+3)+" cm /Sig Do Q");
+  page.y-=20;
+  paragraph("Contrat généré le "+df(sent)+".",{size:7.3,col:muted,max:120,leading:9});
   // Page numbers and understated footer.
   pages.forEach((p,i)=>{p.ops.push("0.70 0.66 0.67 RG 0.5 w 42 38 m 553 38 l S");p.ops.push("BT /F1 7 Tf 0.48 0.44 0.45 rg 1 0 0 1 42 25 Tm <"+cp1252Hex("La Chambre de Simone – Contrat de réservation")+"> Tj ET");p.ops.push("BT /F1 7 Tf 0.48 0.44 0.45 rg 1 0 0 1 515 25 Tm <"+cp1252Hex("Page "+(i+1)) +"> Tj ET");});
   const objects=[],add=s=>{objects.push(s);return objects.length;};
-  const catalog=add(""),pagesId=add(""),font=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),fontBold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),pageIds=[];
+  const catalog=add(""),pagesId=add(""),font=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),fontBold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const signatureBinary=atob(signatureBase64);
+  const signatureId=add("<< /Type /XObject /Subtype /Image /Width 1602 /Height 826 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+signatureBinary.length+" >>\nstream\n"+signatureBinary+"\nendstream");
+  const pageIds=[];
   for(const p of pages){
     const stream=p.ops.join("\n");
     const streamId=add("<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream");
-    const pageId=add("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+font+" 0 R /F2 "+fontBold+" 0 R >> >> /Contents "+streamId+" 0 R >>");
+    const pageId=add("<< /Type /Page /Parent "+pagesId+" 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+font+" 0 R /F2 "+fontBold+" 0 R >> /XObject << /Sig "+signatureId+" 0 R >> >> /Contents "+streamId+" 0 R >>");
     pageIds.push(pageId);
   }
   objects[catalog-1]="<< /Type /Catalog /Pages "+pagesId+" 0 R >>";
